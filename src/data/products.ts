@@ -34,6 +34,7 @@ export const products: Product[] = [
       "/images/products/product-10.jpg",
       "/images/products/product-9.jpg",
     ],
+    video: "https://www.w3schools.com/html/mov_bbb.mp4",
   },
   {
     id: "3",

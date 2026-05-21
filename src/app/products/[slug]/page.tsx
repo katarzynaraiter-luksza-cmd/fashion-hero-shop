@@ -45,6 +45,7 @@ export default async function ProductPage({ params }: PageProps) {
       <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-8 md:gap-12">
         <ImageGallery
           images={product.images}
+          video={product.video}
           productName={product.name}
           colorName={product.colors[0]?.name}
           colorHex={product.colors[0]?.hex}

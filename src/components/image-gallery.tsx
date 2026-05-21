@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface ImageGalleryProps {
   images: string[];
+  video?: string;
   productName: string;
   colorName?: string;
   colorHex?: string;
@@ -20,13 +21,18 @@ function hasRealImage(src: string): boolean {
   return src.startsWith("/images/");
 }
 
-export function ImageGallery({ images, productName, colorName, colorHex = "#8a7d6b" }: ImageGalleryProps) {
+const VIDEO_SLOT = "__video__";
+
+export function ImageGallery({ images, video, productName, colorName, colorHex = "#8a7d6b" }: ImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [isZooming, setIsZooming] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
   const mainRef = useRef<HTMLDivElement>(null);
 
-  const currentImage = images[selectedIndex] || images[0];
+  // Build the list of thumbnails: images + optional video slot at the end
+  const slots = video ? [...images, VIDEO_SLOT] : images;
+  const currentSlot = slots[selectedIndex] ?? slots[0];
+  const isVideoSelected = currentSlot === VIDEO_SLOT;
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!mainRef.current) return;
@@ -38,16 +44,30 @@ export function ImageGallery({ images, productName, colorName, colorHex = "#8a7d
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Main image — larger and more prominent, with zoom on hover */}
+      {/* Main panel */}
       <div
         ref={mainRef}
-        className="relative aspect-square overflow-hidden cursor-zoom-in"
-        onMouseEnter={() => setIsZooming(true)}
+        className={cn(
+          "relative aspect-square overflow-hidden",
+          !isVideoSelected && "cursor-zoom-in"
+        )}
+        onMouseEnter={() => !isVideoSelected && setIsZooming(true)}
         onMouseLeave={() => setIsZooming(false)}
-        onMouseMove={handleMouseMove}
+        onMouseMove={!isVideoSelected ? handleMouseMove : undefined}
         style={{ background: galleryGradient(colorHex) }}
       >
-        {hasRealImage(currentImage) ? (
+        {isVideoSelected && video ? (
+          <video
+            key={video}
+            src={video}
+            className="absolute inset-0 w-full h-full object-cover"
+            controls
+            autoPlay
+            loop
+            muted
+            playsInline
+          />
+        ) : hasRealImage(currentSlot) ? (
           <div
             className="absolute inset-0 transition-transform duration-200 ease-out"
             style={{
@@ -56,7 +76,7 @@ export function ImageGallery({ images, productName, colorName, colorHex = "#8a7d
             }}
           >
             <Image
-              src={currentImage}
+              src={currentSlot}
               alt={`${productName}${colorName ? ` - ${colorName}` : ""}`}
               width={800}
               height={800}
@@ -93,11 +113,11 @@ export function ImageGallery({ images, productName, colorName, colorHex = "#8a7d
       </div>
 
       {/* Thumbnail strip */}
-      {images.length > 1 && (
+      {slots.length > 1 && (
         <div className="flex gap-2 overflow-x-auto">
-          {images.map((image, index) => (
+          {slots.map((slot, index) => (
             <button
-              key={image}
+              key={slot === VIDEO_SLOT ? "__video__" : slot}
               onClick={() => setSelectedIndex(index)}
               className={cn(
                 "flex-shrink-0 w-16 h-16 md:w-20 md:h-20 overflow-hidden border-2 transition-colors",
@@ -105,11 +125,23 @@ export function ImageGallery({ images, productName, colorName, colorHex = "#8a7d
                   ? "border-charcoal"
                   : "border-transparent hover:border-warm-gray/40"
               )}
-              style={{ background: galleryGradient(colorHex) }}
+              style={{ background: slot === VIDEO_SLOT ? "#1a1a1a" : galleryGradient(colorHex) }}
+              aria-label={slot === VIDEO_SLOT ? "Odtwórz wideo produktu" : `Zdjęcie ${index + 1}`}
             >
-              {hasRealImage(image) ? (
+              {slot === VIDEO_SLOT ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="white"
+                    className="w-6 h-6 opacity-90"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </div>
+              ) : hasRealImage(slot) ? (
                 <Image
-                  src={image}
+                  src={slot}
                   alt={`${productName} thumbnail ${index + 1}`}
                   width={80}
                   height={80}

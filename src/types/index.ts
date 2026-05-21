@@ -29,6 +29,7 @@ export interface Product {
   care: string;
   badge?: "new" | "new-color" | "bestseller" | "sale";
   images: string[];
+  video?: string;
   type: ShoeType;
   material: ShoeMaterial;
   rating: number;
